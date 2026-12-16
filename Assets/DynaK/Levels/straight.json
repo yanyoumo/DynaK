@@ -1,0 +1,31 @@
+{
+  "id": "straight",
+  "displayName": "Straight Shot",
+  "startX": 0,
+  "startY": 0,
+  "initialHeadingDeg": 0,
+  "initialSpeed": 0,
+  "targetX": 14,
+  "targetY": 0,
+  "targetRadius": 0.8,
+  "boundsMinX": -10,
+  "boundsMinY": -10,
+  "boundsMaxX": 25,
+  "boundsMaxY": 10,
+  "walls": [
+    [-6, -8, 20, -8],
+    [20, -8, 20, 8],
+    [20, 8, -6, 8],
+    [-6, 8, -6, -8]
+  ],
+  "suggestedMaxNodes": 16,
+  "maxPlanDuration": 30,
+  "previewCamMinX": -8,
+  "previewCamMinY": -10,
+  "previewCamMaxX": 22,
+  "previewCamMaxY": 10,
+  "previewCamDistance": 32,
+  "previewCamPitchDeg": 55,
+  "previewCamYawDeg": 30,
+  "wallHeight": 1.2
+}

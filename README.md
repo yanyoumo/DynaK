@@ -46,19 +46,21 @@ tools/                 one-off generators (e.g. the sine lookup table)
   Walls/target/start/bounds draw on the ground plane (XZ); dilated collision cells overlay as quads.
   Local Unity verification is required for the gizmo view (cloud CI has no Unity license).
 
-## Planning sandbox (M5 / M6 / M7)
+## Planning sandbox (M5–M8)
 
 Local Unity check (cloud has no Unity license):
 
 1. Open Unity **2022.3.62f2**, create/open a scene.
-2. Add an empty GameObject → `PlanningSandbox`, assign `Assets/DynaK/Levels/Dogleg`.
-3. Press Play. You should see extruded walls, ground, missile, speed-coloured trajectory, orbit camera, bottom timeline, and an **Execute** button (bottom-right).
-4. Controls: RMB / Alt+LMB orbit, MMB pan, scroll zoom, `1` top-down, `2` oblique, `3` follow missile, Ctrl+Z/Y undo/redo, Delete remove node, double-click ground to re-focus (via `GroundPicker`).
-5. **Execute** (or `Space` in Planning): locks the plan, re-runs the simulator and asserts the trajectory hash matches the preview, then plays back. When playback ends, the Result panel shows win/fail; **Adjust plan** / **Retry** (`R`) return to Planning with the same Plan.
-6. During Executing: `Space` pauses/resumes; `1×` / `2×` buttons change playback speed; camera stays free (optional follow via sandbox `FollowOnExecute`).
-7. Toggle `ShowCollisionOverlay` on the sandbox / maze view to compare wall meshes with the dilated collision grid.
+2. Add an empty GameObject → `PlanningSandbox`. Assign `Level` = `Assets/DynaK/Levels/Dogleg`, and optionally fill `Levels` with Dogleg / Straight / Hairpin / Corridor / Thrifty.
+3. Press Play. You should see extruded walls, ground, missile + ghost, speed-coloured trajectory, impact marker, orbit camera, bottom timeline, Execute button, propellant bar, min-speed badge, and level select.
+4. Controls: RMB / Alt+LMB orbit, MMB pan, scroll zoom, `1` top-down, `2` oblique, `3` follow missile, Ctrl+Z/Y undo/redo, Delete remove node, double-click ground to re-focus. Touch: one-finger orbit, two-finger pinch-zoom / pan (above the timeline).
+5. Scrub the timeline playhead to move the ghost missile; the playhead HUD shows speed / fuel / controls at that tick. An orange mark on the timeline is propellant exhaustion (if any).
+6. **Execute** (or `Space` in Planning): locks the plan, hash-checks preview vs a fresh `Simulator.Run`, plays back, then shows Result. **Adjust plan** / **Retry** (`R`) return to Planning with the same Plan.
+7. During Executing: `Space` pauses/resumes; `1×` / `2×` change speed; optional camera follow via `FollowOnExecute`.
 
-Engine-free pieces covered by `dotnet test`: trajectory thinning/sampling, plan editing + undo history, execution consistency gate.
+Example levels (JSON + LevelData): `dogleg`, `straight`, `hairpin`, `corridor`, `thrifty` (reduced propellant).
+
+Engine-free pieces covered by `dotnet test`: trajectory thinning/sampling, plan editing + undo, execution consistency gate, trajectory insights (propellant / impact), sample level JSON bake.
 
 ## Running the simulation tests (no Unity needed)
 

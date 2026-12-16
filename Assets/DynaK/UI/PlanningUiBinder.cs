@@ -4,7 +4,7 @@ using DynaK.Game;
 namespace DynaK.UI
 {
     /// <summary>
-    /// Wires timeline / execute / result UI to the sandbox/editor objects in the scene.
+    /// Wires timeline / execute / result / UX chrome to the sandbox/editor objects in the scene.
     /// Put this on the same GameObject as <see cref="PlanningSandbox"/> (or any parent).
     /// </summary>
     [RequireComponent(typeof(TimelineView))]
@@ -14,6 +14,7 @@ namespace DynaK.UI
         public OrbitCameraController CameraController;
         public PlaybackController Playback;
         public GameStateMachine StateMachine;
+        public PlanningSandbox Sandbox;
 
         private void Awake()
         {
@@ -22,6 +23,7 @@ namespace DynaK.UI
             if (CameraController == null) CameraController = FindObjectOfType<OrbitCameraController>();
             if (Playback == null) Playback = FindObjectOfType<PlaybackController>();
             if (StateMachine == null) StateMachine = GetComponent<GameStateMachine>() ?? FindObjectOfType<GameStateMachine>();
+            if (Sandbox == null) Sandbox = GetComponent<PlanningSandbox>() ?? FindObjectOfType<PlanningSandbox>();
 
             timeline.Editor = Editor;
             timeline.CameraController = CameraController;
@@ -33,6 +35,26 @@ namespace DynaK.UI
 
             var result = GetComponent<ResultPanel>();
             if (result != null) result.StateMachine = StateMachine;
+
+            var prop = GetComponent<PropellantBar>();
+            if (prop != null)
+            {
+                prop.Editor = Editor;
+                prop.Playback = Playback;
+            }
+
+            var minHud = GetComponent<MinSpeedHud>();
+            if (minHud != null) minHud.Editor = Editor;
+
+            var playhead = GetComponent<PlayheadHud>();
+            if (playhead != null)
+            {
+                playhead.Editor = Editor;
+                playhead.Playback = Playback;
+            }
+
+            var levels = GetComponent<LevelSelectPanel>();
+            if (levels != null) levels.Sandbox = Sandbox;
         }
     }
 }

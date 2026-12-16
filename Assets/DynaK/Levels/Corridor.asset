@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab25ab99a71f49d5bbf42c986c9e32d5, type: 3}
+  m_Name: Corridor
+  m_EditorClassIdentifier: 
+  Id: corridor
+  DisplayName: Corridor
+  StartPos: {x: -10, y: 0}
+  InitialHeadingDeg: 0
+  InitialSpeed: 0
+  TargetCenter: {x: 16, y: 0}
+  TargetRadius: 0.7
+  BoundsMin: {x: -20, y: -15}
+  BoundsMax: {x: 25, y: 15}
+  Walls:
+  - A: {x: -16, y: -10}
+    B: {x: 22, y: -10}
+  - A: {x: 22, y: -10}
+    B: {x: 22, y: 10}
+  - A: {x: 22, y: 10}
+    B: {x: -16, y: 10}
+  - A: {x: -16, y: 10}
+    B: {x: -16, y: -10}
+  - A: {x: -16, y: -2.2}
+    B: {x: 4, y: -2.2}
+  - A: {x: -16, y: 2.2}
+    B: {x: 8, y: 2.2}
+  - A: {x: 10, y: -10}
+    B: {x: 10, y: -1.2}
+  - A: {x: 10, y: 1.2}
+    B: {x: 10, y: 10}
+  OverrideMinImpactSpeed: 0
+  MinImpactSpeed: 8
+  OverrideMissileRadius: 0
+  MissileRadius: 0.15
+  OverrideCellSize: 0
+  CellSize: 0.05
+  OverrideMaxTicks: 0
+  MaxTicks: 7200
+  OverridePropellantMass0: 0
+  PropellantMass0: 0.4
+  SuggestedMaxNodes: 28
+  MaxPlanDuration: 50
+  PreviewCamMin: {x: -18, y: -12}
+  PreviewCamMax: {x: 24, y: 12}
+  PreviewCamDistance: 40
+  PreviewCamPitchDeg: 52
+  PreviewCamYawDeg: 35
+  WallHeight: 1.3
