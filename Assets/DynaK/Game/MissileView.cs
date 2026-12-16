@@ -62,8 +62,9 @@ namespace DynaK.Game
                 ApplyColor(nose, NoseColor);
             }
 
-            SetGhost(Ghost);
+            // Mark built before applying appearance so SetGhost → EnsureVisual cannot recurse.
             _built = true;
+            ApplyGhostAppearance(Ghost);
         }
 
         public void ApplyPose(TrajectorySampler.Pose pose, bool immediate = false)
@@ -88,6 +89,12 @@ namespace DynaK.Game
         {
             Ghost = ghost;
             EnsureVisual();
+            ApplyGhostAppearance(ghost);
+        }
+
+        private void ApplyGhostAppearance(bool ghost)
+        {
+            if (VisualRoot == null) return;
             float alpha = ghost ? 0.35f : 1f;
             foreach (var r in VisualRoot.GetComponentsInChildren<Renderer>())
             {
