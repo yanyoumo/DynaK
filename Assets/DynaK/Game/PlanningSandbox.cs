@@ -1,16 +1,22 @@
+using System;
 using UnityEngine;
 using DynaK.Sim;
 
 namespace DynaK.Game
 {
     /// <summary>
-    /// Drop-in local demo for M5–M7: loads a <see cref="LevelData"/>, builds maze/missile/camera/preview,
-    /// plan editor, and Planning/Executing/Result state machine.
-    /// Create an empty scene, add this component, assign Level, press Play.
+    /// Drop-in local demo for M5–M8: loads levels, maze/missile/camera/preview, plan editor,
+    /// Planning/Executing/Result, and UX chrome (propellant, min-speed, impact marker, level select).
+    /// Create an empty scene, add this component, assign <see cref="Levels"/> (or a single <see cref="Level"/>), press Play.
     /// </summary>
     public sealed class PlanningSandbox : MonoBehaviour
     {
+        [Tooltip("Primary / current level. If Levels is set, this is updated when switching.")]
         public LevelData Level;
+
+        [Tooltip("Optional catalogue for the level select panel (3–5 recommended).")]
+        public LevelData[] Levels = Array.Empty<LevelData>();
+
         public bool ShowCollisionOverlay = true;
         public bool SeedDemoPlan = true;
         public bool VerifyConsistency = true;
@@ -24,41 +30,87 @@ namespace DynaK.Game
         private MissileView _missile;
         private MissileView _ghost;
         private MazeView _maze;
+        private ImpactMarker _impact;
         private Transform _targetMarker;
+        private bool _built;
 
         private void Start()
         {
+            if (Level == null && (Levels == null || Levels.Length == 0))
+            {
+                Debug.LogError("PlanningSandbox requires a LevelData asset (Level or Levels[]).");
+                enabled = false;
+                return;
+            }
+
             if (Level == null)
             {
-                Debug.LogError("PlanningSandbox requires a LevelData asset.");
+                for (int i = 0; i < Levels.Length; i++)
+                {
+                    if (Levels[i] != null)
+                    {
+                        Level = Levels[i];
+                        break;
+                    }
+                }
+            }
+
+            if (Level == null)
+            {
+                Debug.LogError("PlanningSandbox: no non-null LevelData found.");
                 enabled = false;
                 return;
             }
 
             EnsureLight();
             BuildHierarchy();
-            _editor.LoadLevel(Level);
-            _orbit.ApplyLevelFraming(_editor.Built.Spec);
-            PlaceTargetMarker(_editor.Built.Spec);
+            LoadLevel(Level, seedDemo: SeedDemoPlan);
+        }
 
-            if (SeedDemoPlan)
+        /// <summary>Switch level at runtime (keeps hierarchy). Clears the plan unless seeding the dogleg demo.</summary>
+        public void LoadLevel(LevelData level, bool seedDemo = false)
+        {
+            if (level == null || _editor == null) return;
+            Level = level;
+            if (_state != null && _state.Phase != GamePhase.Planning)
             {
-                // Same node set as TestLevels.DoglegWinPlan (M3 golden).
-                const int one = Fx.ControlOne;
-                var demo = new Plan(new[]
-                {
-                    new PlanNode(0, one, 30000),
-                    new PlanNode(20, one, 0),
-                    new PlanNode(90, one, -30000),
-                    new PlanNode(110, one, 0),
-                    new PlanNode(80, 0, 0),
-                }, _editor.MaxTick);
-                _editor.SetPlan(demo, recordHistory: false);
+                _state.ReturnToPlanning();
             }
+
+            _editor.LoadLevel(level);
+            if (_orbit != null && _editor.Built != null) _orbit.ApplyLevelFraming(_editor.Built.Spec);
+            PlaceTargetMarker(_editor.Built != null ? _editor.Built.Spec : null);
+            RefreshImpactMarker();
+
+            if (seedDemo && string.Equals(level.Id, "dogleg", StringComparison.OrdinalIgnoreCase))
+            {
+                SeedDoglegDemoPlan();
+            }
+            else if (!seedDemo)
+            {
+                _editor.SetPlan(Plan.Empty, recordHistory: false);
+            }
+        }
+
+        private void SeedDoglegDemoPlan()
+        {
+            const int one = Fx.ControlOne;
+            var demo = new Plan(new[]
+            {
+                new PlanNode(0, one, 30000),
+                new PlanNode(20, one, 0),
+                new PlanNode(90, one, -30000),
+                new PlanNode(110, one, 0),
+                new PlanNode(80, 0, 0),
+            }, _editor.MaxTick);
+            _editor.SetPlan(demo, recordHistory: false);
         }
 
         private void BuildHierarchy()
         {
+            if (_built) return;
+            _built = true;
+
             Camera cam = Camera.main;
             if (cam == null)
             {
@@ -91,6 +143,10 @@ namespace DynaK.Game
             _preview = previewGo.AddComponent<TrajectoryPreview>();
             _preview.ViewCamera = cam;
 
+            var impactGo = new GameObject("ImpactMarker");
+            impactGo.transform.SetParent(transform, false);
+            _impact = impactGo.AddComponent<ImpactMarker>();
+
             var playbackGo = new GameObject("Playback");
             playbackGo.transform.SetParent(transform, false);
             _playback = playbackGo.AddComponent<PlaybackController>();
@@ -103,6 +159,7 @@ namespace DynaK.Game
             _editor.Playback = _playback;
             _editor.Maze = _maze;
             _editor.Missile = _missile;
+            _editor.PlanChanged += RefreshImpactMarker;
 
             _state = gameObject.GetComponent<GameStateMachine>() ?? gameObject.AddComponent<GameStateMachine>();
             _state.Editor = _editor;
@@ -131,6 +188,12 @@ namespace DynaK.Game
             }
         }
 
+        private void RefreshImpactMarker()
+        {
+            if (_impact == null || _editor == null || _editor.Built == null) return;
+            _impact.SetFromTrajectory(_editor.Trajectory, _editor.Built.Level.Params.MinImpactSpeed);
+        }
+
         private void PlaceTargetMarker(LevelSpec spec)
         {
             if (_targetMarker == null || spec == null) return;
@@ -141,56 +204,45 @@ namespace DynaK.Game
 
         private void TryAddUi()
         {
-            // DynaK.Game must not reference DynaK.UI at compile time (UI already references Game).
             System.Type timelineType = System.Type.GetType("DynaK.UI.TimelineView, DynaK.UI");
             System.Type binderType = System.Type.GetType("DynaK.UI.PlanningUiBinder, DynaK.UI");
             System.Type executeType = System.Type.GetType("DynaK.UI.ExecuteButton, DynaK.UI");
             System.Type resultType = System.Type.GetType("DynaK.UI.ResultPanel, DynaK.UI");
+            System.Type propType = System.Type.GetType("DynaK.UI.PropellantBar, DynaK.UI");
+            System.Type minType = System.Type.GetType("DynaK.UI.MinSpeedHud, DynaK.UI");
+            System.Type playheadType = System.Type.GetType("DynaK.UI.PlayheadHud, DynaK.UI");
+            System.Type levelType = System.Type.GetType("DynaK.UI.LevelSelectPanel, DynaK.UI");
+
             if (timelineType == null)
             {
-                Debug.LogWarning("DynaK.UI not loaded — add TimelineView / ExecuteButton / ResultPanel manually.");
+                Debug.LogWarning("DynaK.UI not loaded — add UI components manually.");
                 return;
             }
 
-            Component timeline = gameObject.GetComponent(timelineType) ?? gameObject.AddComponent(timelineType);
-            if (executeType != null && gameObject.GetComponent(executeType) == null)
-            {
-                gameObject.AddComponent(executeType);
-            }
+            EnsureUi(timelineType);
+            EnsureUi(executeType);
+            EnsureUi(resultType);
+            EnsureUi(propType);
+            EnsureUi(minType);
+            EnsureUi(playheadType);
+            EnsureUi(levelType);
+            EnsureUi(binderType);
 
-            if (resultType != null && gameObject.GetComponent(resultType) == null)
-            {
-                gameObject.AddComponent(resultType);
-            }
-
-            if (binderType != null && gameObject.GetComponent(binderType) == null)
-            {
-                gameObject.AddComponent(binderType);
-            }
-
+            Component timeline = gameObject.GetComponent(timelineType);
             timelineType.GetField("Editor").SetValue(timeline, _editor);
             timelineType.GetField("CameraController").SetValue(timeline, _orbit);
             timelineType.GetField("Playback").SetValue(timeline, _playback);
             var smField = timelineType.GetField("StateMachine");
             if (smField != null) smField.SetValue(timeline, _state);
 
-            if (executeType != null)
-            {
-                Component execute = gameObject.GetComponent(executeType);
-                if (execute != null)
-                {
-                    executeType.GetField("StateMachine").SetValue(execute, _state);
-                }
-            }
-
-            if (resultType != null)
-            {
-                Component result = gameObject.GetComponent(resultType);
-                if (result != null)
-                {
-                    resultType.GetField("StateMachine").SetValue(result, _state);
-                }
-            }
+            SetField(executeType, "StateMachine", _state);
+            SetField(resultType, "StateMachine", _state);
+            SetField(propType, "Editor", _editor);
+            SetField(propType, "Playback", _playback);
+            SetField(minType, "Editor", _editor);
+            SetField(playheadType, "Editor", _editor);
+            SetField(playheadType, "Playback", _playback);
+            SetField(levelType, "Sandbox", this);
 
             if (binderType != null)
             {
@@ -204,6 +256,21 @@ namespace DynaK.Game
                     if (bSm != null) bSm.SetValue(binder, _state);
                 }
             }
+        }
+
+        private void EnsureUi(System.Type type)
+        {
+            if (type == null) return;
+            if (gameObject.GetComponent(type) == null) gameObject.AddComponent(type);
+        }
+
+        private void SetField(System.Type type, string field, object value)
+        {
+            if (type == null) return;
+            Component c = gameObject.GetComponent(type);
+            if (c == null) return;
+            var f = type.GetField(field);
+            if (f != null) f.SetValue(c, value);
         }
 
         private static void EnsureLight()

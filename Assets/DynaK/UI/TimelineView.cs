@@ -103,6 +103,18 @@ namespace DynaK.UI
             float px = TickToX(rect, playhead, maxTick);
             HandlesLine(new Vector2(px, rect.yMin), new Vector2(px, rect.yMax), Color.white);
 
+            // Propellant exhaustion tick (if any).
+            if (Editor.Trajectory != null && Editor.Built != null)
+            {
+                TrajectoryInsight insight = TrajectoryInsights.Analyse(
+                    Editor.Trajectory, Editor.Built.Level.Params.MinImpactSpeed);
+                if (insight.Exhausted && insight.ExhaustionTick >= 0)
+                {
+                    float ex = TickToX(rect, insight.ExhaustionTick, maxTick);
+                    HandlesLine(new Vector2(ex, rect.yMin), new Vector2(ex, rect.yMax), new Color(1f, 0.45f, 0.2f));
+                }
+            }
+
             for (int i = 0; i < plan.Count; i++)
             {
                 PlanNode n = plan[i];

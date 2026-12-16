@@ -1,0 +1,33 @@
+{
+  "id": "hairpin",
+  "displayName": "Hairpin",
+  "startX": 0,
+  "startY": -6,
+  "initialHeadingDeg": 90,
+  "initialSpeed": 0,
+  "targetX": 0,
+  "targetY": 6,
+  "targetRadius": 0.7,
+  "boundsMinX": -20,
+  "boundsMinY": -20,
+  "boundsMaxX": 20,
+  "boundsMaxY": 20,
+  "walls": [
+    [-12, -14, 12, -14],
+    [12, -14, 12, 14],
+    [12, 14, -12, 14],
+    [-12, 14, -12, -14],
+    [-2, -14, -2, 4],
+    [2, -4, 2, 14]
+  ],
+  "suggestedMaxNodes": 28,
+  "maxPlanDuration": 45,
+  "previewCamMinX": -14,
+  "previewCamMinY": -16,
+  "previewCamMaxX": 14,
+  "previewCamMaxY": 16,
+  "previewCamDistance": 38,
+  "previewCamPitchDeg": 58,
+  "previewCamYawDeg": 25,
+  "wallHeight": 1.4
+}
