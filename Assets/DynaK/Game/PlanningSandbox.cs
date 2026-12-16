@@ -4,16 +4,20 @@ using DynaK.Sim;
 namespace DynaK.Game
 {
     /// <summary>
-    /// Drop-in local demo for M5/M6: loads a <see cref="LevelData"/>, builds maze/missile/camera/preview,
-    /// and wires the plan editor. Create an empty scene, add this component, assign Level, press Play.
+    /// Drop-in local demo for M5–M7: loads a <see cref="LevelData"/>, builds maze/missile/camera/preview,
+    /// plan editor, and Planning/Executing/Result state machine.
+    /// Create an empty scene, add this component, assign Level, press Play.
     /// </summary>
     public sealed class PlanningSandbox : MonoBehaviour
     {
         public LevelData Level;
         public bool ShowCollisionOverlay = true;
         public bool SeedDemoPlan = true;
+        public bool VerifyConsistency = true;
+        public bool FollowOnExecute;
 
         private PlanEditorController _editor;
+        private GameStateMachine _state;
         private OrbitCameraController _orbit;
         private TrajectoryPreview _preview;
         private PlaybackController _playback;
@@ -100,6 +104,14 @@ namespace DynaK.Game
             _editor.Maze = _maze;
             _editor.Missile = _missile;
 
+            _state = gameObject.GetComponent<GameStateMachine>() ?? gameObject.AddComponent<GameStateMachine>();
+            _state.Editor = _editor;
+            _state.Playback = _playback;
+            _state.CameraController = _orbit;
+            _state.FollowMissile = _missile;
+            _state.VerifyConsistency = VerifyConsistency;
+            _state.FollowOnExecute = FollowOnExecute;
+
             _orbit.SetFollow(_missile.transform, enabled: false);
             TryAddUi();
 
@@ -130,16 +142,27 @@ namespace DynaK.Game
         private void TryAddUi()
         {
             // DynaK.Game must not reference DynaK.UI at compile time (UI already references Game).
-            // At runtime, attach the timeline so a bare PlanningSandbox still shows the plan UI.
             System.Type timelineType = System.Type.GetType("DynaK.UI.TimelineView, DynaK.UI");
             System.Type binderType = System.Type.GetType("DynaK.UI.PlanningUiBinder, DynaK.UI");
+            System.Type executeType = System.Type.GetType("DynaK.UI.ExecuteButton, DynaK.UI");
+            System.Type resultType = System.Type.GetType("DynaK.UI.ResultPanel, DynaK.UI");
             if (timelineType == null)
             {
-                Debug.LogWarning("DynaK.UI not loaded — add TimelineView manually for the plan UI.");
+                Debug.LogWarning("DynaK.UI not loaded — add TimelineView / ExecuteButton / ResultPanel manually.");
                 return;
             }
 
             Component timeline = gameObject.GetComponent(timelineType) ?? gameObject.AddComponent(timelineType);
+            if (executeType != null && gameObject.GetComponent(executeType) == null)
+            {
+                gameObject.AddComponent(executeType);
+            }
+
+            if (resultType != null && gameObject.GetComponent(resultType) == null)
+            {
+                gameObject.AddComponent(resultType);
+            }
+
             if (binderType != null && gameObject.GetComponent(binderType) == null)
             {
                 gameObject.AddComponent(binderType);
@@ -148,6 +171,39 @@ namespace DynaK.Game
             timelineType.GetField("Editor").SetValue(timeline, _editor);
             timelineType.GetField("CameraController").SetValue(timeline, _orbit);
             timelineType.GetField("Playback").SetValue(timeline, _playback);
+            var smField = timelineType.GetField("StateMachine");
+            if (smField != null) smField.SetValue(timeline, _state);
+
+            if (executeType != null)
+            {
+                Component execute = gameObject.GetComponent(executeType);
+                if (execute != null)
+                {
+                    executeType.GetField("StateMachine").SetValue(execute, _state);
+                }
+            }
+
+            if (resultType != null)
+            {
+                Component result = gameObject.GetComponent(resultType);
+                if (result != null)
+                {
+                    resultType.GetField("StateMachine").SetValue(result, _state);
+                }
+            }
+
+            if (binderType != null)
+            {
+                Component binder = gameObject.GetComponent(binderType);
+                if (binder != null)
+                {
+                    binderType.GetField("Editor").SetValue(binder, _editor);
+                    binderType.GetField("CameraController").SetValue(binder, _orbit);
+                    binderType.GetField("Playback").SetValue(binder, _playback);
+                    var bSm = binderType.GetField("StateMachine");
+                    if (bSm != null) bSm.SetValue(binder, _state);
+                }
+            }
         }
 
         private static void EnsureLight()

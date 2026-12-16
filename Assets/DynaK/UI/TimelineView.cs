@@ -15,6 +15,7 @@ namespace DynaK.UI
         public PlanEditorController Editor;
         public OrbitCameraController CameraController;
         public PlaybackController Playback;
+        public GameStateMachine StateMachine;
         public float Height = 160f;
         public float CurveHeight = 48f;
         public float NodePanelWidth = 248f;
@@ -63,7 +64,8 @@ namespace DynaK.UI
             DrawCurves(lateralRect, plan, maxTick, false);
             DrawTimeline(timeline, plan, maxTick, tps);
 
-            if (Editor.SelectedTick >= 0)
+            // Hide node value panel while the plan is locked (Executing / Result).
+            if (Editor.SelectedTick >= 0 && !Editor.Locked)
             {
                 DrawValueSliders(plan);
             }
@@ -226,14 +228,15 @@ namespace DynaK.UI
 
         private void HandleShortcuts()
         {
-            // Playback helpers live here so the sandbox works without M7 buttons yet.
+            // Space in Planning/Result belongs to GameStateMachine (Execute / ignored).
+            // Only toggle play/pause from the timeline while Executing, or when no state machine is wired.
             Event e = Event.current;
-            if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Space && Playback != null)
-            {
-                if (Playback.IsPlaying) Playback.Pause();
-                else Playback.Play();
-                e.Use();
-            }
+            if (e.type != EventType.KeyDown || e.keyCode != KeyCode.Space || Playback == null) return;
+            if (StateMachine != null && StateMachine.Phase != GamePhase.Executing) return;
+
+            if (Playback.IsPlaying) Playback.Pause();
+            else Playback.Play();
+            e.Use();
         }
 
         private static bool Alt()
