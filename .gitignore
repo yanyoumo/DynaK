@@ -136,3 +136,9 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# DynaK: engine-free dotnet projects used for `dotnet test` (Unity-generated *.csproj above stay ignored)
+!/dotnet/**/*.csproj
+/dotnet/**/bin/
+/dotnet/**/obj/
+TestResults/

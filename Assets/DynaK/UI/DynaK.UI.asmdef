@@ -1,0 +1,17 @@
+{
+    "name": "DynaK.UI",
+    "rootNamespace": "DynaK.UI",
+    "references": [
+        "DynaK.Sim",
+        "DynaK.Game"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

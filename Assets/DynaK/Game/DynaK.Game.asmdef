@@ -1,0 +1,16 @@
+{
+    "name": "DynaK.Game",
+    "rootNamespace": "DynaK.Game",
+    "references": [
+        "DynaK.Sim"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
