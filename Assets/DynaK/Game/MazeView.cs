@@ -20,10 +20,8 @@ namespace DynaK.Game
         public bool ShowWallCellOverlay;
         public float WallThickness = MazeMeshBuilder.DefaultWallThickness;
 
-        private MeshFilter _wallsFilter;
-        private MeshFilter _groundFilter;
-        private MeshFilter _blockedFilter;
-        private MeshFilter _wallCellFilter;
+        private Transform _blockedRoot;
+        private Transform _wallCellRoot;
         private string _builtKey;
 
         public void Build(LevelSpec spec, CollisionGrid grid)
@@ -41,82 +39,99 @@ namespace DynaK.Game
             _builtKey = key;
 
             Mesh walls = MazeMeshBuilder.BuildWalls(spec.Walls, (float)spec.WallHeight, WallThickness);
-            AssignMesh(_wallsFilter, walls, WallMaterial ?? DefaultMat(new Color(0.75f, 0.55f, 0.3f)));
+            AssignMesh(WallsRoot, walls, WallMaterial ?? DefaultMat(new Color(0.75f, 0.55f, 0.3f)));
 
             Mesh ground = MazeMeshBuilder.BuildGround(spec.BoundsMinX, spec.BoundsMinY, spec.BoundsMaxX, spec.BoundsMaxY, 0f);
-            AssignMesh(_groundFilter, ground, GroundMaterial ?? DefaultMat(new Color(0.22f, 0.24f, 0.26f)));
+            AssignMesh(GroundRoot, ground, GroundMaterial ?? DefaultMat(new Color(0.22f, 0.24f, 0.26f)));
 
             if (ShowBlockedOverlay && grid != null && !grid.IsEmpty)
             {
                 OverlayRoot.gameObject.SetActive(true);
-                AssignMesh(_blockedFilter, MazeMeshBuilder.BuildCollisionOverlay(grid, wallsOnly: false),
+                _blockedRoot.gameObject.SetActive(true);
+                AssignMesh(_blockedRoot, MazeMeshBuilder.BuildCollisionOverlay(grid, wallsOnly: false),
                     BlockedOverlayMaterial ?? DefaultMat(new Color(1f, 0.25f, 0.2f, 0.35f), transparent: true));
             }
-            else if (_blockedFilter != null)
+            else if (_blockedRoot != null)
             {
-                _blockedFilter.sharedMesh = null;
+                ClearMesh(_blockedRoot);
+                _blockedRoot.gameObject.SetActive(false);
             }
 
             if (ShowWallCellOverlay && grid != null && !grid.IsEmpty)
             {
                 OverlayRoot.gameObject.SetActive(true);
-                AssignMesh(_wallCellFilter, MazeMeshBuilder.BuildCollisionOverlay(grid, wallsOnly: true, y: 0.04f),
+                _wallCellRoot.gameObject.SetActive(true);
+                AssignMesh(_wallCellRoot, MazeMeshBuilder.BuildCollisionOverlay(grid, wallsOnly: true, y: 0.04f),
                     WallCellOverlayMaterial ?? DefaultMat(new Color(0.05f, 0.05f, 0.05f, 0.45f), transparent: true));
             }
-            else if (_wallCellFilter != null)
+            else if (_wallCellRoot != null)
             {
-                _wallCellFilter.sharedMesh = null;
+                ClearMesh(_wallCellRoot);
+                _wallCellRoot.gameObject.SetActive(false);
             }
         }
 
         private void EnsureChildren()
         {
-            WallsRoot = Ensure("Walls", WallsRoot, out _wallsFilter);
-            GroundRoot = Ensure("Ground", GroundRoot, out _groundFilter);
-            OverlayRoot = Ensure("Overlay", OverlayRoot, out _);
-            Transform blocked = OverlayRoot.Find("Blocked");
-            if (blocked == null)
-            {
-                var go = new GameObject("Blocked");
-                go.transform.SetParent(OverlayRoot, false);
-                blocked = go.transform;
-            }
-
-            _blockedFilter = blocked.GetComponent<MeshFilter>() ?? blocked.gameObject.AddComponent<MeshFilter>();
-            if (blocked.GetComponent<MeshRenderer>() == null) blocked.gameObject.AddComponent<MeshRenderer>();
-
-            Transform wallCells = OverlayRoot.Find("WallCells");
-            if (wallCells == null)
-            {
-                var go = new GameObject("WallCells");
-                go.transform.SetParent(OverlayRoot, false);
-                wallCells = go.transform;
-            }
-
-            _wallCellFilter = wallCells.GetComponent<MeshFilter>() ?? wallCells.gameObject.AddComponent<MeshFilter>();
-            if (wallCells.GetComponent<MeshRenderer>() == null) wallCells.gameObject.AddComponent<MeshRenderer>();
+            WallsRoot = EnsureChild("Walls", WallsRoot);
+            GroundRoot = EnsureChild("Ground", GroundRoot);
+            OverlayRoot = EnsureChild("Overlay", OverlayRoot, meshComponents: false);
+            _blockedRoot = EnsureChild("Blocked", OverlayRoot.Find("Blocked"), OverlayRoot);
+            _wallCellRoot = EnsureChild("WallCells", OverlayRoot.Find("WallCells"), OverlayRoot);
         }
 
-        private Transform Ensure(string name, Transform existing, out MeshFilter filter)
+        private Transform EnsureChild(string name, Transform existing, Transform parent = null, bool meshComponents = true)
         {
-            Transform t = existing != null ? existing : transform.Find(name);
+            Transform t = existing;
+            // Unity overloaded == — treat destroyed refs as missing.
+            if (t == null)
+            {
+                Transform searchRoot = parent != null ? parent : transform;
+                t = searchRoot.Find(name);
+            }
+
             if (t == null)
             {
                 var go = new GameObject(name);
-                go.transform.SetParent(transform, false);
+                go.transform.SetParent(parent != null ? parent : transform, false);
                 t = go.transform;
             }
 
-            filter = t.GetComponent<MeshFilter>() ?? t.gameObject.AddComponent<MeshFilter>();
-            if (t.GetComponent<MeshRenderer>() == null) t.gameObject.AddComponent<MeshRenderer>();
+            if (meshComponents)
+            {
+                EnsureMeshComponents(t.gameObject);
+            }
+
             return t;
         }
 
-        private static void AssignMesh(MeshFilter filter, Mesh mesh, Material mat)
+        private static MeshFilter EnsureMeshComponents(GameObject go)
         {
+            // Do not use `??` with UnityEngine.Object — destroyed components are not C# null.
+            MeshFilter filter = go.GetComponent<MeshFilter>();
+            if (filter == null) filter = go.AddComponent<MeshFilter>();
+
+            MeshRenderer renderer = go.GetComponent<MeshRenderer>();
+            if (renderer == null) go.AddComponent<MeshRenderer>();
+
+            return filter;
+        }
+
+        private static void AssignMesh(Transform root, Mesh mesh, Material mat)
+        {
+            if (root == null) return;
+            MeshFilter filter = EnsureMeshComponents(root.gameObject);
             filter.sharedMesh = mesh;
-            var r = filter.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
+            MeshRenderer renderer = filter.GetComponent<MeshRenderer>();
+            if (renderer == null) renderer = root.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = mat;
+        }
+
+        private static void ClearMesh(Transform root)
+        {
+            if (root == null) return;
+            MeshFilter filter = root.GetComponent<MeshFilter>();
+            if (filter != null) filter.sharedMesh = null;
         }
 
         private static Material DefaultMat(Color color, bool transparent = false)
