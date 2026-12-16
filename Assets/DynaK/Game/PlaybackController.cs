@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using DynaK.Sim;
 
@@ -5,13 +6,16 @@ namespace DynaK.Game
 {
     /// <summary>
     /// Drives a <see cref="MissileView"/> along a trajectory with a continuous playhead (tick units).
-    /// Full Executing/Result state machine arrives in M7; this covers scrub + optional autoplay for M5/M6.
+    /// Raises <see cref="Finished"/> when autoplay reaches the last sample (GameStateMachine → Result).
     /// </summary>
     public sealed class PlaybackController : MonoBehaviour
     {
         public MissileView Missile;
         public MissileView GhostMissile;
         public float PlaybackSpeed = 1f;
+
+        /// <summary>Fired once when playhead reaches the final tick while playing (not on Pause/Stop).</summary>
+        public event Action Finished;
 
         private Trajectory _traj;
         private double _playhead;
@@ -26,6 +30,15 @@ namespace DynaK.Game
         public bool IsPlaying
         {
             get { return _playing; }
+        }
+
+        public bool IsAtEnd
+        {
+            get
+            {
+                if (_traj == null || _traj.Samples.Count == 0) return true;
+                return _playhead >= _traj.Samples[_traj.Samples.Count - 1].Tick;
+            }
         }
 
         public Trajectory Trajectory
@@ -88,6 +101,9 @@ namespace DynaK.Game
             {
                 _playhead = last;
                 _playing = false;
+                Apply(showGhost: false);
+                if (Finished != null) Finished.Invoke();
+                return;
             }
 
             Apply(showGhost: false);
