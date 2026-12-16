@@ -1,0 +1,19 @@
+{
+    "name": "DynaK.Game.Editor",
+    "rootNamespace": "DynaK.Game.Editor",
+    "references": [
+        "DynaK.Sim",
+        "DynaK.Game"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

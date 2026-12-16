@@ -1,0 +1,33 @@
+{
+  "id": "dogleg",
+  "displayName": "Dogleg",
+  "startX": 0,
+  "startY": 0,
+  "initialHeadingDeg": 0,
+  "initialSpeed": 0,
+  "targetX": 20,
+  "targetY": 8,
+  "targetRadius": 0.75,
+  "boundsMinX": -30,
+  "boundsMinY": -30,
+  "boundsMaxX": 30,
+  "boundsMaxY": 30,
+  "walls": [
+    [-4, -14, 26, -14],
+    [26, -14, 26, 14],
+    [26, 14, -4, 14],
+    [-4, 14, -4, -14],
+    [8, -14, 8, 3],
+    [12, 12, 24, 12]
+  ],
+  "suggestedMaxNodes": 32,
+  "maxPlanDuration": 60,
+  "previewCamMinX": -8,
+  "previewCamMinY": -18,
+  "previewCamMaxX": 28,
+  "previewCamMaxY": 16,
+  "previewCamDistance": 42,
+  "previewCamPitchDeg": 55,
+  "previewCamYawDeg": 40,
+  "wallHeight": 1.5
+}

@@ -21,9 +21,13 @@ Always commit `.meta` files together with their assets.
 
 ```
 Assets/DynaK/
-  Sim/    DynaK.Sim    pure C# (noEngineReferences): fixed-point math, Plan, Simulator, CollisionGrid/GridMarch, trajectory + hash
-  Game/   DynaK.Game   Unity gameplay layer (references Sim)
+  Sim/    DynaK.Sim    pure C# (noEngineReferences): fixed-point math, Plan, Simulator,
+                       CollisionGrid/GridMarch, LevelSpec+JSON, trajectory + hash
+  Game/   DynaK.Game   Unity gameplay layer (references Sim): LevelData SO, LevelLoader,
+                       LevelScenePreview gizmos, SimToWorld
+  Game/Editor/         DynaK.Game.Editor: LevelData JSON import/export inspector
   UI/     DynaK.UI     Unity UI layer (references Game + Sim)
+  Levels/              authored levels (dogleg.json + Dogleg.asset)
   Tests/EditMode/      DynaK.Tests (NUnit); Sim/ holds engine-free tests shared with dotnet
 Assets/Scenes/         scenes
 dotnet/                csproj files that compile Assets/DynaK/Sim and its tests without Unity
@@ -33,6 +37,14 @@ tools/                 one-off generators (e.g. the sine lookup table)
 `DynaK.Sim` must never reference `UnityEngine`, use `float`/`double` in simulation state, or call
 `Math.Sin/Cos`. Simulation rules live in `Assets/DynaK/Sim` and are covered by tests in
 `Assets/DynaK/Tests/EditMode/Sim`.
+
+## Levels (M4)
+
+- Authoring source of truth for CI: `Assets/DynaK/Levels/*.json` (parsed by `LevelSpecJson` in `DynaK.Sim`).
+- Unity: create/edit a `LevelData` asset (`Create > DynaK > Level Data`), or import JSON from the LevelData inspector.
+- Scene gizmos: add a `LevelScenePreview` component, assign the LevelData, enable **Show Collision Grid**.
+  Walls/target/start/bounds draw on the ground plane (XZ); dilated collision cells overlay as quads.
+  Local Unity verification is required for the gizmo view (cloud CI has no Unity license).
 
 ## Running the simulation tests (no Unity needed)
 
