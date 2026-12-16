@@ -5,9 +5,10 @@ using DynaK.Sim;
 namespace DynaK.UI
 {
     /// <summary>
-    /// IMGUI timeline at the bottom of the screen: scrubber, node diamonds, throttle/lateral mini-curves,
-    /// and value sliders for the selected node. Node times snap to ticks. Camera orbit (RMB / Alt+LMB)
-    /// is ignored so it does not fight node dragging.
+    /// IMGUI timeline at the bottom of the screen: scrubber, node diamonds, throttle/lateral mini-curves.
+    /// Selected-node throttle/lateral sliders sit in a separate panel at the screen top-right so they
+    /// do not overlap the timeline. Node times snap to ticks. Camera orbit (RMB / Alt+LMB) is ignored
+    /// so it does not fight node dragging.
     /// </summary>
     public sealed class TimelineView : MonoBehaviour
     {
@@ -16,6 +17,9 @@ namespace DynaK.UI
         public PlaybackController Playback;
         public float Height = 160f;
         public float CurveHeight = 48f;
+        public float NodePanelWidth = 248f;
+        public float NodePanelHeight = 90f;
+        public float NodePanelMargin = 12f;
 
         private bool _draggingNode;
         private bool _draggingPlayhead;
@@ -61,7 +65,7 @@ namespace DynaK.UI
 
             if (Editor.SelectedTick >= 0)
             {
-                DrawValueSliders(area, plan);
+                DrawValueSliders(plan);
             }
 
             HandleShortcuts();
@@ -185,7 +189,7 @@ namespace DynaK.UI
             }
         }
 
-        private void DrawValueSliders(Rect area, Plan plan)
+        private void DrawValueSliders(Plan plan)
         {
             PlanNode node = default(PlanNode);
             bool found = false;
@@ -201,14 +205,17 @@ namespace DynaK.UI
 
             if (!found) return;
 
-            var box = new Rect(area.xMax - 260f, area.y + 4f, 248f, 70f);
+            float w = NodePanelWidth;
+            float h = NodePanelHeight;
+            float m = NodePanelMargin;
+            var box = new Rect(Screen.width - w - m, m, w, h);
             GUI.Box(box, "Node t=" + node.Tick);
             float u = node.Throttle / (float)Fx.ControlOne;
             float l = node.Lateral / (float)Fx.ControlOne;
-            GUI.Label(new Rect(box.x + 8f, box.y + 22f, 70f, 18f), "Throttle");
-            float nu = GUI.HorizontalSlider(new Rect(box.x + 80f, box.y + 26f, 150f, 18f), u, 0f, 1f);
-            GUI.Label(new Rect(box.x + 8f, box.y + 44f, 70f, 18f), "Lateral");
-            float nl = GUI.HorizontalSlider(new Rect(box.x + 80f, box.y + 48f, 150f, 18f), l, -1f, 1f);
+            GUI.Label(new Rect(box.x + 8f, box.y + 26f, 70f, 18f), "Throttle");
+            float nu = GUI.HorizontalSlider(new Rect(box.x + 80f, box.y + 30f, w - 100f, 18f), u, 0f, 1f);
+            GUI.Label(new Rect(box.x + 8f, box.y + 54f, 70f, 18f), "Lateral");
+            float nl = GUI.HorizontalSlider(new Rect(box.x + 80f, box.y + 58f, w - 100f, 18f), l, -1f, 1f);
             if (!Mathf.Approximately(nu, u) || !Mathf.Approximately(nl, l))
             {
                 int throttle = Mathf.RoundToInt(nu * Fx.ControlOne);
