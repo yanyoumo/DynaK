@@ -62,6 +62,8 @@ namespace DynaK.Sim
         {
             if (TicksPerSecond <= 0) throw new System.ArgumentException("TicksPerSecond must be > 0");
             if (MaxTicks <= 0) throw new System.ArgumentException("MaxTicks must be > 0");
+            if (CellSize <= 0) throw new System.ArgumentException("CellSize must be > 0");
+            if (MissileRadius < 0) throw new System.ArgumentException("MissileRadius must be >= 0");
             if (DryMass <= 0) throw new System.ArgumentException("DryMass must be > 0");
             if (PropellantMass0 < 0) throw new System.ArgumentException("PropellantMass0 must be >= 0");
             if (TurnSpeedFloor <= 0) throw new System.ArgumentException("TurnSpeedFloor must be > 0");

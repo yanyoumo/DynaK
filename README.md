@@ -21,7 +21,7 @@ Always commit `.meta` files together with their assets.
 
 ```
 Assets/DynaK/
-  Sim/    DynaK.Sim    pure C# (noEngineReferences): fixed-point math, Plan, Simulator, trajectory
+  Sim/    DynaK.Sim    pure C# (noEngineReferences): fixed-point math, Plan, Simulator, CollisionGrid/GridMarch, trajectory + hash
   Game/   DynaK.Game   Unity gameplay layer (references Sim)
   UI/     DynaK.UI     Unity UI layer (references Game + Sim)
   Tests/EditMode/      DynaK.Tests (NUnit); Sim/ holds engine-free tests shared with dotnet

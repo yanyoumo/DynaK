@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using NUnit.Framework;
 using DynaK.Sim;
 
@@ -66,6 +67,54 @@ namespace DynaK.Tests
             Assert.AreEqual(1L << 41, Fx.MulDiv(big, big, 1L << 39));
             Assert.AreEqual(-(1L << 41), Fx.MulDiv(-big, big, 1L << 39));
             Assert.AreEqual(Fx.RoundDiv(long.MaxValue / 3, 2), Fx.MulDiv(long.MaxValue / 3, 1L << 40, 1L << 41));
+        }
+
+        [Test]
+        public void MulDiv_MatchesBigIntegerReference_OnRandomWideOperands()
+        {
+            var rng = new Random(2024);
+            int compared = 0;
+            for (int i = 0; i < 200000; i++)
+            {
+                int bitsA = rng.Next(1, 63), bitsB = rng.Next(1, 63), bitsC = rng.Next(1, 63);
+                long a = RandomBits(rng, bitsA), b = RandomBits(rng, bitsB), c = RandomBits(rng, bitsC);
+                if (c == 0)
+                {
+                    continue;
+                }
+
+                BigInteger num = (BigInteger)a * b;
+                BigInteger den = c;
+                BigInteger absNum = BigInteger.Abs(num), absDen = BigInteger.Abs(den);
+                BigInteger q = BigInteger.DivRem(absNum, absDen, out BigInteger r);
+                if (r * 2 >= absDen)
+                {
+                    q += 1;
+                }
+
+                if ((num.Sign < 0) != (den.Sign < 0))
+                {
+                    q = -q;
+                }
+
+                if (q > long.MaxValue || q < -long.MaxValue)
+                {
+                    Assert.Throws<OverflowException>(() => Fx.MulDiv(a, b, c), a + "*" + b + "/" + c);
+                }
+                else
+                {
+                    Assert.AreEqual((long)q, Fx.MulDiv(a, b, c), a + "*" + b + "/" + c);
+                    compared++;
+                }
+            }
+
+            Assert.Greater(compared, 50000);
+        }
+
+        private static long RandomBits(Random rng, int bits)
+        {
+            long v = (long)(rng.NextDouble() * Math.Pow(2, bits));
+            return rng.Next(0, 2) == 0 ? v : -v;
         }
 
         [Test]

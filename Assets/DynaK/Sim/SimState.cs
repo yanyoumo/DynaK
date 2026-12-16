@@ -16,6 +16,12 @@ namespace DynaK.Sim
 
         public SimStatus Status;
 
+        /// <summary>Speed at the moment the target was entered; meaningful when <see cref="Status"/> is Hit.</summary>
+        public long ImpactSpeed;
+
+        /// <summary>None while flying and after a winning hit.</summary>
+        public FailReason FailReason;
+
         public static SimState CreateInitial(SimParams p, Fx2 pos, uint heading, long speed)
         {
             return new SimState

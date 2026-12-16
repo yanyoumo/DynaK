@@ -5,13 +5,22 @@ namespace DynaK.Sim
     /// <summary>
     /// Single deterministic entry point. Rule order inside a tick is part of the contract:
     /// sample controls, turn (heading only), thrust and burn (speed and propellant only),
-    /// displace, advance tick, check bounds and timeout. Integer arithmetic only.
+    /// displace in substeps (wall, then target, then bounds), advance tick, check timeout.
+    /// Integer arithmetic only.
     /// </summary>
     public static class Simulator
     {
+        /// <summary>Open field (no walls, no target): only bounds and timeout end the run.</summary>
         public static Trajectory Run(SimState initial, Plan plan, SimParams p)
         {
-            var traj = new Trajectory();
+            return Run(initial, plan, SimLevel.Open(p));
+        }
+
+        /// <summary>The one simulation entry point, used by planning preview and execution playback alike.</summary>
+        public static Trajectory Run(SimState initial, Plan plan, SimLevel level)
+        {
+            SimParams p = level.Params;
+            var traj = new Trajectory(Math.Max(16, Math.Min(p.MaxTicks - initial.Tick + 1, 1 << 16)));
             SimState s = initial;
             while (true)
             {
@@ -22,14 +31,25 @@ namespace DynaK.Sim
                     break;
                 }
 
-                Step(ref s, p, c);
+                StepCore(ref s, p, level, c);
             }
 
-            traj.FinalStatus = s.Status;
+            traj.Complete(in s);
             return traj;
         }
 
+        /// <summary>One tick in an open field (no walls, no target).</summary>
         public static void Step(ref SimState s, SimParams p, ControlSample control)
+        {
+            StepCore(ref s, p, null, control);
+        }
+
+        public static void Step(ref SimState s, SimLevel level, ControlSample control)
+        {
+            StepCore(ref s, level.Params, level, control);
+        }
+
+        private static void StepCore(ref SimState s, SimParams p, SimLevel level, ControlSample control)
         {
             if (s.Status != SimStatus.Flying)
             {
@@ -61,23 +81,22 @@ namespace DynaK.Sim
                 s.Propellant -= (int)burn;
             }
 
+            long dx = 0;
+            long dy = 0;
             if (s.Speed != 0)
             {
                 long denom = (1L << 26) * tps;
-                long dx = Fx.MulDiv(s.Speed, Bam.Cos(s.Heading), denom);
-                long dy = Fx.MulDiv(s.Speed, Bam.Sin(s.Heading), denom);
-                s.Pos = new Fx2(s.Pos.X + dx, s.Pos.Y + dy);
+                dx = Fx.MulDiv(s.Speed, Bam.Cos(s.Heading), denom);
+                dy = Fx.MulDiv(s.Speed, Bam.Sin(s.Heading), denom);
             }
 
+            GridMarch.Advance(ref s, p, level, dx, dy);
             s.Tick++;
 
-            if (s.Pos.X < p.BoundsMin.X || s.Pos.X > p.BoundsMax.X || s.Pos.Y < p.BoundsMin.Y || s.Pos.Y > p.BoundsMax.Y)
-            {
-                s.Status = SimStatus.OutOfBounds;
-            }
-            else if (s.Tick >= p.MaxTicks)
+            if (s.Status == SimStatus.Flying && s.Tick >= p.MaxTicks)
             {
                 s.Status = SimStatus.Timeout;
+                s.FailReason = FailReason.Timeout;
             }
         }
     }

@@ -56,6 +56,13 @@ namespace DynaK.Sim
             return q;
         }
 
+        /// <summary>floor(n / d) for d &gt; 0 (rounds toward negative infinity, unlike <c>/</c>).</summary>
+        public static long FloorDiv(long n, long d)
+        {
+            long q = n / d;
+            return (n % d != 0 && n < 0) ? q - 1 : q;
+        }
+
         /// <summary>ceil(n / d) for n >= 0 and d > 0.</summary>
         public static long CeilDiv(long n, long d)
         {
@@ -106,22 +113,16 @@ namespace DynaK.Sim
                     throw new OverflowException();
                 }
 
-                q = 0;
-                rem = hi;
-                for (int i = 63; i >= 0; i--)
-                {
-                    bool carry = (rem >> 63) != 0;
-                    rem = (rem << 1) | ((lo >> i) & 1UL);
-                    if (carry || rem >= uc)
-                    {
-                        rem -= uc;
-                        q |= 1UL << i;
-                    }
-                }
+                q = DivRem128(hi, lo, uc, out rem);
             }
 
             if (rem >= uc - rem)
             {
+                if (q == ulong.MaxValue)
+                {
+                    throw new OverflowException();
+                }
+
                 q++;
             }
 
@@ -131,6 +132,64 @@ namespace DynaK.Sim
             }
 
             return negative ? -(long)q : (long)q;
+        }
+
+        /// <summary>(hi:lo) / d and remainder, for hi &lt; d (Hacker's Delight divlu, 32-bit digits).</summary>
+        private static ulong DivRem128(ulong hi, ulong lo, ulong d, out ulong rem)
+        {
+            const ulong b = 1UL << 32;
+            int s = LeadingZeros(d);
+            if (s > 0)
+            {
+                d <<= s;
+                hi = (hi << s) | (lo >> (64 - s));
+                lo <<= s;
+            }
+
+            ulong dn1 = d >> 32;
+            ulong dn0 = d & 0xFFFFFFFFUL;
+            ulong un1 = lo >> 32;
+            ulong un0 = lo & 0xFFFFFFFFUL;
+
+            ulong q1 = hi / dn1;
+            ulong rhat = hi - q1 * dn1;
+            while (q1 >= b || q1 * dn0 > ((rhat << 32) | un1))
+            {
+                q1--;
+                rhat += dn1;
+                if (rhat >= b)
+                {
+                    break;
+                }
+            }
+
+            ulong un21 = (hi << 32) + un1 - q1 * d;
+            ulong q0 = un21 / dn1;
+            rhat = un21 - q0 * dn1;
+            while (q0 >= b || q0 * dn0 > ((rhat << 32) | un0))
+            {
+                q0--;
+                rhat += dn1;
+                if (rhat >= b)
+                {
+                    break;
+                }
+            }
+
+            rem = ((un21 << 32) + un0 - q0 * d) >> s;
+            return (q1 << 32) | q0;
+        }
+
+        private static int LeadingZeros(ulong v)
+        {
+            int n = 0;
+            if ((v >> 32) == 0) { n += 32; v <<= 32; }
+            if ((v >> 48) == 0) { n += 16; v <<= 16; }
+            if ((v >> 56) == 0) { n += 8; v <<= 8; }
+            if ((v >> 60) == 0) { n += 4; v <<= 4; }
+            if ((v >> 62) == 0) { n += 2; v <<= 2; }
+            if ((v >> 63) == 0) { n += 1; }
+            return n;
         }
 
         private static void Mul128(ulong a, ulong b, out ulong hi, out ulong lo)
