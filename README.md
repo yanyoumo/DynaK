@@ -46,6 +46,18 @@ tools/                 one-off generators (e.g. the sine lookup table)
   Walls/target/start/bounds draw on the ground plane (XZ); dilated collision cells overlay as quads.
   Local Unity verification is required for the gizmo view (cloud CI has no Unity license).
 
+## Planning sandbox (M5 / M6)
+
+Local Unity check (cloud has no Unity license):
+
+1. Open Unity **2022.3.62f2**, create/open a scene.
+2. Add an empty GameObject → `PlanningSandbox`, assign `Assets/DynaK/Levels/Dogleg`.
+3. Press Play. You should see extruded walls, ground, missile, speed-coloured trajectory, orbit camera, and the bottom timeline.
+4. Controls: RMB / Alt+LMB orbit, MMB pan, scroll zoom, `1` top-down, `2` oblique, `3` follow missile, Space play/pause, Ctrl+Z/Y undo/redo, Delete remove node, double-click ground to re-focus (via `GroundPicker`).
+5. Toggle `ShowCollisionOverlay` on the sandbox / maze view to compare wall meshes with the dilated collision grid.
+
+Engine-free pieces covered by `dotnet test`: trajectory thinning/sampling, plan editing + undo history.
+
 ## Running the simulation tests (no Unity needed)
 
 Requires the .NET 8 SDK.
